@@ -2,9 +2,9 @@ syntax = "proto3";
 
 import "google/protobuf/any.proto";
 
-option csharp_namespace = "Zin.API.GRPC";
-// Kept identical to OctopusServer/src/Zin.API/Protos/Device.proto; change both together.
-option go_package = "boxagent/internal/pb";
+option csharp_namespace = "Zyn.API.GRPC";
+// Kept identical to OctopusServer/src/Zyn.API/Protos/Device.proto; change both together.
+option go_package = "zynagent/internal/pb";
 
 package device;
 

@@ -20,7 +20,7 @@ Vagrant.configure("2") do |config|
   end
 
   config.vm.provision "agent-bin", type: "file", run: "never", source: "dist/zexporter", destination: "/tmp/zexporter"
-  server = ENV.fetch("BOXSERVER", "192.168.56.1:8081")
+  server = ENV.fetch("ZYN_SERVER", "192.168.56.1:8081")
   config.vm.provision "agent", type: "shell", run: "never", inline: "install -m 0755 /tmp/zexporter /usr/local/bin/zexporter; pkill -x zexporter; nohup /usr/local/bin/zexporter --server #{server} >>/var/log/zexporter.log 2>&1 </dev/null &"
 
   distros.product((1..n).to_a).each_with_index do |(distro, i), idx|

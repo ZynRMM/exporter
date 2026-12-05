@@ -1,4 +1,4 @@
-// Package report sends snapshots to BoxServer over gRPC (the Ping RPC in proto/device.proto).
+// Package report sends snapshots to Zyn Server over gRPC (the Ping RPC in proto/device.proto).
 package report
 
 import (
@@ -10,8 +10,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"boxagent/internal/metrics"
-	"boxagent/internal/pb"
+	"zynagent/internal/metrics"
+	"zynagent/internal/pb"
 )
 
 type Client struct {
@@ -23,7 +23,7 @@ type Client struct {
 
 // Dial prepares a client for addr (host:port). gRPC connects on first use and reconnects on its own.
 func Dial(addr, id string) (*Client, error) {
-	// shortcut: plaintext, as BoxServer's gRPC port has no TLS yet; switch to TLS credentials when it does.
+	// shortcut: plaintext, as Zyn Server's gRPC port has no TLS yet; switch to TLS credentials when it does.
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err

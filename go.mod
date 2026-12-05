@@ -1,4 +1,4 @@
-module boxagent
+module zynagent
 
 go 1.27.3
 

@@ -1,4 +1,4 @@
-; Inno Setup script: installs ZExporter as a Windows service and asks for the BoxServer gRPC address.
+; Inno Setup script: installs ZExporter as a Windows service and asks for the Zyn Server gRPC address.
 ; Run the installer again to repair or to change the address: the box is pre-filled with the saved one.
 ; Silent: zexporter-windows.exe /VERYSILENT /SERVER=host:port
 ; Build: ISCC.exe installer\zexporter.iss  (expects dist\zexporter-windows-amd64.exe; VERSION env var sets the version)
@@ -12,7 +12,7 @@
 AppId={{B4D2C1E6-7A3F-4C58-9E21-5F0A8D6C3B17}
 AppName=ZExporter
 AppVersion={#Version}
-AppPublisher=Zin
+AppPublisher=Zyn
 DefaultDirName={autopf}\ZExporter
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -67,9 +67,9 @@ begin
   Saved := ExpandConstant('{param:SERVER|}');
   if Saved = '' then
     RegQueryStringValue(HKLM, 'Software\ZExporter', 'Server', Saved);
-  ServerPage := CreateInputQueryPage(wpWelcome, 'BoxServer address',
+  ServerPage := CreateInputQueryPage(wpWelcome, 'Zyn Server address',
     'Where should the agent report to?',
-    'Enter the BoxServer gRPC address as host:port, for example 192.168.1.10:8081. Run this installer again to change it.');
+    'Enter the Zyn Server gRPC address as host:port, for example 192.168.1.10:8081. Run this installer again to change it.');
   ServerPage.Add('Server address:', False);
   ServerPage.Values[0] := Saved;
 end;

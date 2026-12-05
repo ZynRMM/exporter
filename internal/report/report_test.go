@@ -3,7 +3,7 @@ package report
 import (
 	"testing"
 
-	"boxagent/internal/metrics"
+	"zynagent/internal/metrics"
 )
 
 func TestRoutePicksTheCardThatReachesTheServer(t *testing.T) {

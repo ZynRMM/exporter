@@ -1,11 +1,11 @@
 #!/bin/sh
 # Installs ZExporter as a systemd service (Ubuntu, Debian and other systemd distros). Run it again to change the
 # server or to upgrade: the saved address is reused unless --server is given.
-#   curl -fsSL https://github.com/ZinOctopus/exporter/releases/latest/download/install.sh | sudo sh -s -- --server host:port
+#   curl -fsSL https://github.com/ZynRMM/exporter/releases/latest/download/install.sh | sudo sh -s -- --server host:port
 #   sudo sh install.sh --uninstall
 set -eu
 
-REPO=ZinOctopus/exporter
+REPO=ZynRMM/exporter
 BIN=/usr/local/bin/zexporter
 UNIT=/etc/systemd/system/zexporter.service
 SERVER=""
@@ -41,7 +41,7 @@ if [ -z "$SERVER" ] && [ -f "$UNIT" ]; then
   SERVER=$(sed -n 's/^ExecStart=.* --server \([^ ]*\).*/\1/p' "$UNIT")
 fi
 if [ -z "$SERVER" ] && [ -r /dev/tty ]; then
-  printf "BoxServer gRPC address (host:port): " >/dev/tty
+  printf "Zyn Server gRPC address (host:port): " >/dev/tty
   read -r SERVER </dev/tty
 fi
 # Only characters that are safe inside the unit file.

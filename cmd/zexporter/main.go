@@ -1,4 +1,4 @@
-// ZExporter samples this machine's metrics and reports each sample to BoxServer over gRPC.
+// ZExporter samples this machine's metrics and reports each sample to Zyn Server over gRPC.
 package main
 
 import (
@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"boxagent/internal/identity"
-	"boxagent/internal/metrics"
-	"boxagent/internal/report"
+	"zynagent/internal/identity"
+	"zynagent/internal/metrics"
+	"zynagent/internal/report"
 
 	"github.com/spf13/cobra"
 )
@@ -27,7 +27,7 @@ func main() {
 	var interval time.Duration
 	cmd := &cobra.Command{
 		Use:           "zexporter",
-		Short:         "Report this machine's metrics to BoxServer",
+		Short:         "Report this machine's metrics to Zyn Server",
 		Version:       version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -38,7 +38,7 @@ func main() {
 			return run(cmd.Context(), server, interval)
 		},
 	}
-	cmd.Flags().StringVarP(&server, "server", "s", "", "BoxServer gRPC address, host:port, e.g. 192.168.1.10:8081")
+	cmd.Flags().StringVarP(&server, "server", "s", "", "Zyn Server gRPC address, host:port, e.g. 192.168.1.10:8081")
 	cmd.Flags().DurationVarP(&interval, "interval", "i", 10*time.Second, "time between samples")
 	cmd.MarkFlagRequired("server")
 

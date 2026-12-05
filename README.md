@@ -1,21 +1,21 @@
 # ZExporter
 
-ZExporter chạy trên từng máy được quản lý. Cứ vài giây nó đo máy một lần và báo số liệu về **BoxServer** qua gRPC.
-Zin, web console, hiển thị những gì BoxServer đã lưu.
+ZExporter chạy trên từng máy được quản lý. Cứ vài giây nó đo máy một lần và báo số liệu về **Zyn Server** qua gRPC.
+Zyn, web console, hiển thị những gì Zyn Server đã lưu.
 
 ```text
-ZExporter (mỗi máy) ──gRPC, chỉ gọi ra ngoài──► BoxServer ◄──HTTPS── Zin (trình duyệt)
+ZExporter (mỗi máy) ──gRPC, chỉ gọi ra ngoài──► Zyn Server ◄──HTTPS── Zyn (trình duyệt)
 ```
 
 Agent chỉ gọi ra (dial-out). Máy không cần public IP, không cần mở inbound port, không cần VPN; chỉ cần đường tới cổng
-gRPC của BoxServer (mặc định 8081).
+gRPC của Zyn Server (mặc định 8081).
 
 ## Hiện tại agent làm được gì
 
 | Đã làm | Chưa làm |
 |---|---|
-| Đo CPU, RAM, ổ đĩa, mạng, uptime và toàn bộ tiến trình | Nhận bất kỳ lệnh hay yêu cầu nào từ BoxServer |
-| Báo từng mẫu về BoxServer (RPC `Ping`) | Terminal, desktop, truyền file, service từ xa |
+| Đo CPU, RAM, ổ đĩa, mạng, uptime và toàn bộ tiến trình | Nhận bất kỳ lệnh hay yêu cầu nào từ Zyn Server |
+| Báo từng mẫu về Zyn Server (RPC `Ping`) | Terminal, desktop, truyền file, service từ xa |
 | Giữ định danh thiết bị cố định qua các lần khởi động lại | Tự xác thực (enrollment token) |
 | | Mã hoá kết nối (TLS) |
 
@@ -45,7 +45,7 @@ Một **mẫu** được lấy mỗi `--interval` (mặc định 10 giây). Các
 | Tổng RAM | byte | |
 | Tổng ổ đĩa | byte | Cùng một volume với phần trăm Disk |
 | Uptime | giây | |
-| IP và MAC | `192.168.56.12`, `08:00:27:…` | Của card mạng mà hệ điều hành sẽ dùng để tới BoxServer. VM có hai card sẽ báo card mà server tới được. Để trống nếu không xác định được đường đi |
+| IP và MAC | `192.168.56.12`, `08:00:27:…` | Của card mạng mà hệ điều hành sẽ dùng để tới Zyn Server. VM có hai card sẽ báo card mà server tới được. Để trống nếu không xác định được đường đi |
 | Phiên bản agent | `0.1.14` | Gắn lúc build; `go build` thường cho `0.0.0` |
 
 ### Tiến trình
@@ -68,7 +68,7 @@ Tốc độ mạng và CPU theo tiến trình cần hai lần đọc, nên ở m
 
 ## Định danh thiết bị
 
-Ở lần chạy đầu, agent sinh một UUID ngẫu nhiên và lưu vào file. BoxServer dùng nó để nhận ra máy, nên máy giữ nguyên
+Ở lần chạy đầu, agent sinh một UUID ngẫu nhiên và lưu vào file. Zyn Server dùng nó để nhận ra máy, nên máy giữ nguyên
 lịch sử và alias sau khi khởi động lại hay đổi hostname.
 
 | Hệ điều hành | File |
@@ -89,7 +89,7 @@ Không có lệnh con (dùng [cobra](https://github.com/spf13/cobra)); agent nh�
 
 | Cờ | Mặc định | Ý nghĩa |
 |---|---|---|
-| `-s`, `--server host:port` | bắt buộc | Địa chỉ **gRPC** của BoxServer, ví dụ `192.168.1.10:8081`. Thiếu cờ này agent báo lỗi và thoát |
+| `-s`, `--server host:port` | bắt buộc | Địa chỉ **gRPC** của Zyn Server, ví dụ `192.168.1.10:8081`. Thiếu cờ này agent báo lỗi và thoát |
 | `-i`, `--interval` | `10s` | Thời gian giữa hai mẫu, kiểu duration của Go: `5s`, `30s`, `1m` |
 | `-v`, `--version` | | In phiên bản agent rồi thoát |
 | `-h`, `--help` | | In hướng dẫn dùng |
@@ -116,22 +116,22 @@ rồi bỏ; mẫu sau thử lại, và gRPC tự nối lại. Việc lấy mẫu
 | `processes` | repeated | `pid`, `name`, `user`, `status`, `cpu` (%), `memory_mb`, `ppid` |
 
 Định nghĩa nằm ở [proto/device.proto](proto/device.proto). File này phải giống hệt
-`OctopusServer/src/Zin.API/Protos/Device.proto`; sửa thì sửa cả hai, rồi chạy `make proto`.
+`OctopusServer/src/Zyn.API/Protos/Device.proto`; sửa thì sửa cả hai, rồi chạy `make proto`.
 
-BoxServer từ chối lệnh gọi có `id` không phải UUID hoặc `host_name` rỗng (`INVALID_ARGUMENT`). Còn lại, nó tạo thiết bị
+Zyn Server từ chối lệnh gọi có `id` không phải UUID hoặc `host_name` rỗng (`INVALID_ARGUMENT`). Còn lại, nó tạo thiết bị
 ở lần gọi đầu và cập nhật ở các lần sau.
 
 ### Agent nhận gì
 
-Chưa có gì để agent xử lý. `Ping` trả `true` khi BoxServer đã lưu mẫu, và agent không đọc phản hồi đó. Server hiện chưa
+Chưa có gì để agent xử lý. `Ping` trả `true` khi Zyn Server đã lưu mẫu, và agent không đọc phản hồi đó. Server hiện chưa
 gửi được cho agent lệnh, truy vấn hay cấu hình nào.
 
-Zin đã có màn hình terminal từ xa, duyệt file và web service, nhưng chúng cần kênh này nên chưa chạy được với
-BoxServer thật cho tới khi kênh có mặt.
+Zyn đã có màn hình terminal từ xa, duyệt file và web service, nhưng chúng cần kênh này nên chưa chạy được với
+Zyn Server thật cho tới khi kênh có mặt.
 
 ## Cài đặt
 
-Bản build sẵn nằm ở [trang releases](https://github.com/ZinOctopus/exporter/releases). Mỗi lần push vào `main` sẽ phát hành
+Bản build sẵn nằm ở [trang releases](https://github.com/ZynRMM/exporter/releases). Mỗi lần push vào `main` sẽ phát hành
 một release `v0.1.<n>` gồm:
 
 | File | Dùng cho |
@@ -143,7 +143,7 @@ một release `v0.1.<n>` gồm:
 
 Chưa có bản cho macOS; xem [macOS](#macos).
 
-Trước khi cài, hãy chắc chắn máy tới được BoxServer. Chạy trên máy cần cài:
+Trước khi cài, hãy chắc chắn máy tới được Zyn Server. Chạy trên máy cần cài:
 
 ```bash
 nc -zv 192.168.1.10 8081                     # Linux hoặc macOS
@@ -156,19 +156,19 @@ Test-NetConnection 192.168.1.10 -Port 8081   # Windows PowerShell
 binary vào `/usr/local/bin/zexporter`, tạo service `zexporter` (tự chạy khi khởi động máy, tự chạy lại khi lỗi) và khởi động nó:
 
 ```bash
-curl -fsSL https://github.com/ZinOctopus/exporter/releases/latest/download/install.sh | sudo sh -s -- --server 192.168.1.10:8081
+curl -fsSL https://github.com/ZynRMM/exporter/releases/latest/download/install.sh | sudo sh -s -- --server 192.168.1.10:8081
 ```
 
 Chạy lại đúng lệnh đó để nâng cấp hoặc đổi server (không truyền `--server` thì dùng lại địa chỉ đã lưu). Gỡ:
-`curl -fsSL https://github.com/ZinOctopus/exporter/releases/latest/download/install.sh | sudo sh -s -- --uninstall`.
+`curl -fsSL https://github.com/ZynRMM/exporter/releases/latest/download/install.sh | sudo sh -s -- --uninstall`.
 Mã ID thiết bị ở `/var/lib/zexporter` được giữ lại. Phần dưới là cách làm tay, dùng khi máy không có systemd hoặc không
 muốn chạy script.
 
 **Chạy thử bằng tay** (dừng khi đóng shell):
 
 ```bash
-curl -LO https://github.com/ZinOctopus/exporter/releases/latest/download/zexporter-linux-amd64
-curl -LO https://github.com/ZinOctopus/exporter/releases/latest/download/SHA256SUMS
+curl -LO https://github.com/ZynRMM/exporter/releases/latest/download/zexporter-linux-amd64
+curl -LO https://github.com/ZynRMM/exporter/releases/latest/download/SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing      # phải in OK
 chmod +x zexporter-linux-amd64
 sudo ./zexporter-linux-amd64 --server 192.168.1.10:8081
@@ -177,7 +177,7 @@ sudo ./zexporter-linux-amd64 --server 192.168.1.10:8081
 Trên máy ARM, tải `zexporter-linux-arm64` thay cho bản amd64.
 
 **Chạy như service** (tự chạy khi khởi động máy, tự chạy lại khi agent dừng) bằng systemd. Cần quyền root. Đổi
-`192.168.1.10:8081` thành địa chỉ gRPC của BoxServer:
+`192.168.1.10:8081` thành địa chỉ gRPC của Zyn Server:
 
 ```bash
 sudo install -m 0755 zexporter-linux-amd64 /usr/local/bin/zexporter
@@ -230,7 +230,7 @@ Chưa phát hành bản cho macOS. Mã nguồn đã xử lý macOS (OS được 
 build bằng [Go](https://go.dev/dl/) 1.27.3 trở lên:
 
 ```bash
-git clone https://github.com/ZinOctopus/exporter.git && cd ZExporter
+git clone https://github.com/ZynRMM/exporter.git && cd ZExporter
 GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -o zexporter ./cmd/zexporter   # Apple silicon; đổi amd64 cho Intel
 sudo ./zexporter --server 192.168.1.10:8081
 ```
@@ -240,7 +240,7 @@ Chưa có service launchd.
 ### Máy ảo để thử
 
 `Vagrantfile` định nghĩa ba VM VirtualBox cho việc phát triển: `debian-1`, `ubuntu-1` và `rocky-1` ở
-`192.168.56.11` đến `.13`. Chúng tới BoxServer đang chạy trên máy host ở `192.168.56.1:8081`.
+`192.168.56.11` đến `.13`. Chúng tới Zyn Server đang chạy trên máy host ở `192.168.56.1:8081`.
 
 ```bash
 make build                       # binary Linux tĩnh ở dist/zexporter
@@ -249,7 +249,7 @@ make deploy                      # chạy hoặc cập nhật agent trên mọi 
 vagrant ssh debian-1 -c "tail -n1 /var/log/zexporter.log"
 ```
 
-Đặt `BOXSERVER=host:port` để trỏ sang server khác, `DISTROS=debian,ubuntu` để chọn bản phân phối, và `N=2` để mỗi loại
+Đặt `ZYN_SERVER=host:port` để trỏ sang server khác, `DISTROS=debian,ubuntu` để chọn bản phân phối, và `N=2` để mỗi loại
 có nhiều hơn một VM.
 
 ## Build từ mã nguồn

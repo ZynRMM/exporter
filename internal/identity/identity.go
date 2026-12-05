@@ -1,4 +1,4 @@
-// Package identity keeps the agent's device ID: a UUID made on first run and kept in a file, so BoxServer
+// Package identity keeps the agent's device ID: a UUID made on first run and kept in a file, so Zyn Server
 // recognises the machine across restarts and hostname changes.
 package identity
 
