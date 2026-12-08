@@ -39,7 +39,6 @@ type IAgent interface {
 type Agent struct {}
 
 func (a *Agent) hostInfo(ctx context.Context) (*Host, error){
-	defer wg.Done()
 	hostInfo,err := host.InfoWithContext(ctx);
 	if err != nil {
 		return nil, err
@@ -75,7 +74,6 @@ func (a *Agent) hostInfo(ctx context.Context) (*Host, error){
 }
 
 func (a *Agent) metricInfo(ctx context.Context) (*Metric, error) {
-	defer wg.Done()
 	cpuPercent, err := cpu.PercentWithContext(ctx, time.Second, false)
 	if err != nil {
 		return nil, err
@@ -103,37 +101,27 @@ func (a *Agent) metricInfo(ctx context.Context) (*Metric, error) {
 func (a* Agent) send(ctx context.Context, message ...interface{}) error {
 	return nil
 }
-func (a* Agent) receive(ctx context.Context, message ...interface{}) error {
-	return  nil
-}
+// func (a* Agent) receive(ctx context.Context, message ...interface{}) error {
+// 	return  nil
+// }
 
 func (a *Agent) Start(ctx context.Context) error {
 	var (
-		wg        sync.WaitGroup
-		chHost    make(chan *Host)
-		chMetric  make(chan *Metric)
-		hErr      error
-		mError    error
+		wg      sync.WaitGroup
+		h    	*Host
+		m  		*Metric
+		hErr    error
+		mErr    error
 	)
 
-	wg.Go(func() {
-		h, hErr := a.hostInfo(ctx)
-		if hErr == nil {
-			chHost <- h
-		}
-	})
-	wg.Go(func() {
-		m, mErr := a.metricInfo(ctx)
-		if mErr == nil {
-			chMetric <- m
-		}
-	})
+	wg.Go(func() {h, hErr = a.hostInfo(ctx)})
+	wg.Go(func() {m, mErr = a.metricInfo(ctx)})
 	wg.Wait()
 
 	if err := errors.Join(hErr, mErr); err != nil {
 		return err
 	}
-
+	a.send(ctx,h,m)
 	return nil;
 }
 

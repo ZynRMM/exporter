@@ -3,3 +3,7 @@ dist/
 .playwright-mcp/
 .mcp.json
 .vscode
+
+# build output
+*.exe
+/zyn
