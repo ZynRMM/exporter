@@ -1,2 +1,5 @@
 .vagrant/
 dist/
+.playwright-mcp/
+.mcp.json
+.vscode
