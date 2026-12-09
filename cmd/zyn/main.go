@@ -7,14 +7,16 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"syscall"
+	"runtime"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/mem"
+	"github.com/shirou/gopsutil/v4/process"
 )
 
 type Host struct {
@@ -39,6 +41,7 @@ type Machine struct {
 	ID string
 	Host Host
 	Metric Metric
+	Process []process.Process
 }
 
 type IAgent interface {
@@ -47,7 +50,13 @@ type IAgent interface {
 
 type Agent struct {}
 
-func (a *Agent) hostInfo(ctx context.Context) (*Host, error){
+func (a *Agent) rootPath() string {
+	if runtime.GOOS == "windows" {
+		return os.Getenv("SystemDrive") + `\`
+	}
+	return "/"
+}
+func (a *Agent) getHost(ctx context.Context) (*Host, error){
 	hostInfo,err := host.InfoWithContext(ctx);
 	if err != nil {
 		return nil, err
@@ -64,7 +73,7 @@ func (a *Agent) hostInfo(ctx context.Context) (*Host, error){
 	if err != nil {
 		return nil, err
 	}
-	diskUsage, err := disk.UsageWithContext(ctx,"C:\\")
+	diskUsage, err := disk.UsageWithContext(ctx, a.rootPath())
 	if err != nil {
 		return nil, err
 	}
@@ -80,8 +89,7 @@ func (a *Agent) hostInfo(ctx context.Context) (*Host, error){
 		DiskTotal: diskUsage.Total,
 	}, nil
 }
-
-func (a *Agent) metricInfo(ctx context.Context) (*Metric, error) {
+func (a *Agent) getMetric(ctx context.Context) (*Metric, error) {
 	cpuPercent, err := cpu.PercentWithContext(ctx, time.Second, false)
 	if err != nil {
 		return nil, err
@@ -93,7 +101,7 @@ func (a *Agent) metricInfo(ctx context.Context) (*Metric, error) {
 	if err != nil {
 		return nil, err
 	}
-	diskUsage, err := disk.UsageWithContext(ctx, "C:\\")
+	diskUsage, err := disk.UsageWithContext(ctx, a.rootPath())
 	if err != nil {
 		return nil, err
 	}
@@ -108,27 +116,28 @@ func (a *Agent) metricInfo(ctx context.Context) (*Metric, error) {
 }
 
 func (a *Agent) collector() (*Machine, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5 * time.Second)
 	defer cancel()
 
 	var (
 		wg      sync.WaitGroup
-		h    	*Host
-		m  		*Metric
+		pHost    *Host
+		pMetric  *Metric
 		hErr    error
 		mErr    error
 	)
-	wg.Go(func() {h, hErr = a.hostInfo(ctx)})
-	wg.Go(func() {m, mErr = a.metricInfo(ctx)})
+	wg.Go(func() {pHost, hErr = a.getHost(ctx)})
+	wg.Go(func() {pMetric, mErr = a.getMetric(ctx)})
 	wg.Wait()
 	
 	if err := errors.Join(hErr, mErr); err != nil {
 		return nil, err
 	}
+
 	return &Machine{
 		ID: "123",
-		Host: *h,
-		Metric: *m,
+		Host: *pHost,
+		Metric: *pMetric,
 	},nil
 }
 
