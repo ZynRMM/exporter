@@ -2,7 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
 	"sync"
 	"time"
 
@@ -10,11 +15,9 @@ import (
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/mem"
-	"errors"
 )
 
 type Host struct {
-	ID             string
 	Hostname       string
 	OSName         string
 	OSVersion      string
@@ -30,6 +33,12 @@ type Metric struct {
 	MemoryUsage float64
 	DiskUsage   float64
 	DiskFree    uint64
+}
+
+type Machine struct {
+	ID string
+	Host Host
+	Metric Metric
 }
 
 type IAgent interface {
@@ -61,7 +70,6 @@ func (a *Agent) hostInfo(ctx context.Context) (*Host, error){
 	}
 
 	return &Host{
-		ID: hostInfo.HostID,
 		Hostname: hostInfo.Hostname,
 		OSName: hostInfo.Platform,
 		OSVersion: hostInfo.PlatformVersion,
@@ -98,14 +106,11 @@ func (a *Agent) metricInfo(ctx context.Context) (*Metric, error) {
 	}, nil
 
 }
-func (a* Agent) send(ctx context.Context, message ...interface{}) error {
-	return nil
-}
-// func (a* Agent) receive(ctx context.Context, message ...interface{}) error {
-// 	return  nil
-// }
 
-func (a *Agent) Start(ctx context.Context) error {
+func (a *Agent) collector() (*Machine, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+
 	var (
 		wg      sync.WaitGroup
 		h    	*Host
@@ -113,25 +118,43 @@ func (a *Agent) Start(ctx context.Context) error {
 		hErr    error
 		mErr    error
 	)
-
 	wg.Go(func() {h, hErr = a.hostInfo(ctx)})
 	wg.Go(func() {m, mErr = a.metricInfo(ctx)})
 	wg.Wait()
-
+	
 	if err := errors.Join(hErr, mErr); err != nil {
-		return err
+		return nil, err
 	}
-	a.send(ctx,h,m)
-	return nil;
+	return &Machine{
+		ID: "123",
+		Host: *h,
+		Metric: *m,
+	},nil
 }
 
-func main() {
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		60 * time.Minute,
-	)
-	defer cancel();
+func (a *Agent) Start(ctx context.Context, interval int) {
+	ticker := time.NewTicker(time.Duration(interval) * time.Second)
+	defer ticker.Stop()
 
-	agent := Agent{};
-	agent.Start(ctx)
+	for {
+		select {
+		case <- ctx.Done():
+			return
+		case <- ticker.C:
+			machine, err := a.collector()
+			if err != nil {
+				log.Fatal(err)
+			}
+			fmt.Println(machine)
+		}
+	}
+}
+
+
+func main() {
+	ctx , stop := signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM)
+	defer stop()
+
+	agent:= Agent{}
+	agent.Start(ctx,5)
 }
